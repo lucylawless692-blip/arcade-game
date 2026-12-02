@@ -74,7 +74,9 @@ function playUntilBusy(state) {
     stepWorld(state, input, STEP);
     state.events.length = 0;
     if (state.screen !== SCREEN_PLAY) break;
-    if (i > 6 / STEP && i % 15 === 0 && state.husks.length >= 5 && state.bullets.length >= 2) break;
+    // Busy, and the HUD corners clear of husks, so lives and wave stay readable in the frame.
+    const cornersClear = state.husks.every((h) => !(h.y < 92 && (h.x < 150 || h.x > FIELD.width - 150)));
+    if (i > 6 / STEP && i % 15 === 0 && state.husks.length >= 5 && state.bullets.length >= 2 && cornersClear) break;
   }
   return state;
 }
@@ -109,6 +111,8 @@ export function buildShotScene(scene, seed) {
       state.best = Math.max(state.best, state.score);
       state.screen = SCREEN_OVER;
     }
+    // Let the backdrop drift until the restart prompt's blink is on, so the frame shows it.
+    for (let i = 0; i < 70 && Math.floor(state.time * 1.6) % 2 !== 0; i += 1) stepWorld(state, idle, STEP);
     return state;
   }
   // title: let the backdrop drift for a few seconds so the sky is alive behind the words.

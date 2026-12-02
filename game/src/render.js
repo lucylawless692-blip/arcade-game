@@ -228,7 +228,7 @@ export function drawFrame(ctx, state) {
   drawSky(ctx, state);
   for (const shard of state.shards) drawShard(ctx, shard);
   for (const husk of state.husks) drawHusk(ctx, husk);
-  if (state.screen !== SCREEN_TITLE) drawWarden(ctx, state);
+  if (state.screen === SCREEN_PLAY) drawWarden(ctx, state);
   ctx.fillStyle = COLORS.bullet;
   for (const bullet of state.bullets) {
     ctx.save();
