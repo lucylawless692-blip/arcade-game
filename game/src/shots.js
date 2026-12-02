@@ -62,9 +62,27 @@ function playScene(state, seconds, mood) {
 }
 
 /**
+ * Play forward until the field is genuinely busy — at least five husks on screen with the
+ * warden firing — so the play screenshot shows the game mid-fight, not between waves.
+ * Checks every quarter second after the opening seconds; gives up after half a minute.
+ */
+function playUntilBusy(state) {
+  const input = pilotInput();
+  const maxSteps = Math.floor(30 / STEP);
+  for (let i = 0; i < maxSteps; i += 1) {
+    steerPilot(state, input, 'hunt');
+    stepWorld(state, input, STEP);
+    state.events.length = 0;
+    if (state.screen !== SCREEN_PLAY) break;
+    if (i > 6 / STEP && i % 15 === 0 && state.husks.length >= 5 && state.bullets.length >= 2) break;
+  }
+  return state;
+}
+
+/**
  * Build the world a screenshot names:
  *  title — the title screen over a drifting sky;
- *  play  — a run fourteen seconds in, mid-wave, multiplier lit;
+ *  play  — a run played forward to the first genuinely busy moment, mid-fight;
  *  over  — a run flown into the husks until the line went dark.
  */
 export function buildShotScene(scene, seed) {
@@ -72,17 +90,18 @@ export function buildShotScene(scene, seed) {
   const idle = pilotInput();
   if (scene === 'play') {
     startRun(state);
-    playScene(state, 14, 'hunt');
+    playUntilBusy(state);
     if (state.screen !== SCREEN_PLAY) { // a freak early ending: deal another sky and fly again
       const again = createWorld(seed + 7);
       startRun(again);
-      playScene(again, 11, 'hunt');
+      playUntilBusy(again);
       return again;
     }
     return state;
   }
   if (scene === 'over') {
     startRun(state);
+    playScene(state, 9, 'hunt'); // earn a real score first, then fly into the swarm
     playScene(state, 150, 'kamikaze');
     if (state.screen !== SCREEN_OVER) {
       state.lives = 0;
